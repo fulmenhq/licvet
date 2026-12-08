@@ -1,0 +1,25 @@
+# yamllint disable rule:document-start
+# yamllint disable rule:truthy
+# Attribution footer check: a pull request body must end with the three-line
+# footer in AGENTS.md. The checker is 3leaps/crucible's composite action,
+# pinned by commit. The PR body is read from the event payload; the job needs
+# no secrets and never runs pull request code.
+name: Attribution
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: attribution-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  attribution:
+    name: attribution
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check attribution footer
+        uses: 3leaps/crucible/.github/actions/check-attribution@9fd2127049673d98385cd6642e0952cb98f2ef35  # v0.2.20
+        with:
+          check-commits: false

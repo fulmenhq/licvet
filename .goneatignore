@@ -1,0 +1,9 @@
+# Goneat ignore file - exclude files/directories from goneat scanning
+# Same format as .gitignore
+
+# Canonical license texts used as test fixtures (verbatim, must not be reformatted)
+testdata/licenses/
+
+# Build artifacts
+bin/
+dist/

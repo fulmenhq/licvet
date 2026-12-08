@@ -1,0 +1,62 @@
+# yamllint disable rule:document-start
+# yamllint disable rule:truthy
+# Dependency policy and vulnerability gate: goneat runs the licenses, cooling and
+# vulnerability (grype) checks from .goneat/dependencies.yaml and fails on high or
+# worse. It runs on pull requests, pushes to main, daily, and on demand, so a new
+# advisory against an existing dependency is caught without a code change.
+name: Dependency Security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  SFETCH_VERSION: v0.4.17
+  GONEAT_VERSION: v0.6.11
+defaults:
+  run:
+    shell: bash
+jobs:
+  dependency-security:
+    name: dependency-security
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/fulmenhq/goneat-tools-runner-glibc:v0.5.19@sha256:3dac4a7cbcb02f55563c88f53b6407389cb4e403d0904caba35bb549b4844bf6
+      # The runner image is non-root; UID 1001 matches workspace ownership.
+      options: --user 1001
+    env:
+      GOPATH: ${{ github.workspace }}/../_go
+      BINDIR: ${{ github.workspace }}/../_bin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prepare tool directories
+        run: mkdir -p "$GOPATH/bin" "$GOPATH/pkg" "$BINDIR"
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install sfetch and goneat
+        uses: 3leaps/sfetch/.github/actions/setup-sfetch@9776f484148ca9fffb9630cdfcf7a04910ffd102  # v0.4.17
+        with:
+          sfetch-version: ${{ env.SFETCH_VERSION }}
+          goneat-version: ${{ env.GONEAT_VERSION }}
+          install-dir: ${{ env.BINDIR }}
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+          go version
+          "$BINDIR/goneat" --version
+          command -v syft grype
+      - name: Dependency security gate
+        run: |
+          set -euo pipefail
+          go mod download
+          make dependency-security

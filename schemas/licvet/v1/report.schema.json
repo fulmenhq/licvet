@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.fulmenhq.dev/licvet/v1/report.schema.json",
+  "title": "licvet report",
+  "description": "The document written to stdout by `licvet --json`.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Report schema identifier.",
+      "const": "licvet/v1"
+    },
+    "tool_version": {
+      "description": "Version of the licvet binary that wrote the report.",
+      "type": "string"
+    },
+    "min": {
+      "description": "Coverage floor for any license without a per-license floor.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "floors": {
+      "description": "Per-license coverage floors, keyed by SPDX identifier.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "ok": {
+      "description": "True when every file passed.",
+      "type": "boolean"
+    },
+    "files": {
+      "description": "One entry per checked file, sorted by path.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "tool_version",
+    "min",
+    "floors",
+    "ok",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "file": {
+      "description": "The verdict for one file.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "File path, with forward slashes.",
+          "type": "string"
+        },
+        "bytes": {
+          "description": "File size in bytes; 0 when the file could not be read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "description": "Outcome for this file.",
+          "enum": [
+            "pass",
+            "fail",
+            "error"
+          ]
+        },
+        "coverage_pct": {
+          "description": "Percentage of the file matched as license text.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "floor_pct": {
+          "description": "Coverage floor applied to this file.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "detected": {
+          "description": "Distinct SPDX identifiers found, largest span first.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "description": "SPDX identifier the file must contain; empty when none applies.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why the file failed or errored; empty on pass.",
+          "type": "string"
+        },
+        "matches": {
+          "description": "Recognized spans of license text.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/match"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "status",
+        "coverage_pct",
+        "floor_pct",
+        "detected",
+        "expected",
+        "reason",
+        "matches"
+      ],
+      "additionalProperties": false
+    },
+    "match": {
+      "description": "One recognized span of license text.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "SPDX identifier of the matched license.",
+          "type": "string"
+        },
+        "start": {
+          "description": "Start offset of the span.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "description": "End offset of the span.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "is_url": {
+          "description": "Present and true when the match is a URL reference; omitted otherwise.",
+          "const": true
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

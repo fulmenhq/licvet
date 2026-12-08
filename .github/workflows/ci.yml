@@ -1,0 +1,132 @@
+# yamllint disable rule:document-start
+# yamllint disable rule:truthy
+# CI: a native five-platform build/test matrix plus one quality job. Every step
+# calls a make target. Tools are fetched with sfetch (setup-sfetch pins both the
+# sfetch and goneat versions) and Go tools are pinned in .goneat/tools.yaml.
+# Third-party actions are pinned by commit. The public-surface scan
+# (make surface-scan) needs a private catalog and never runs here.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SFETCH_VERSION: v0.4.17
+  GONEAT_VERSION: v0.6.11
+defaults:
+  run:
+    shell: bash
+jobs:
+  # Format check, lint and dependency-license audit on the goneat-tools runner
+  # image (digest-pinned), which bundles yamlfmt, prettier and jq.
+  quality:
+    name: quality
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/fulmenhq/goneat-tools-runner-glibc:v0.5.19@sha256:3dac4a7cbcb02f55563c88f53b6407389cb4e403d0904caba35bb549b4844bf6
+      # The runner image is non-root; UID 1001 matches workspace ownership.
+      options: --user 1001
+    env:
+      # A workspace-relative GOPATH keeps actions/setup-go writable under UID 1001.
+      GOPATH: ${{ github.workspace }}/../_go
+      BINDIR: ${{ github.workspace }}/../_bin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prepare tool directories
+        run: mkdir -p "$GOPATH/bin" "$GOPATH/pkg" "$BINDIR"
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install sfetch and goneat
+        uses: 3leaps/sfetch/.github/actions/setup-sfetch@9776f484148ca9fffb9630cdfcf7a04910ffd102  # v0.4.17
+        with:
+          sfetch-version: ${{ env.SFETCH_VERSION }}
+          goneat-version: ${{ env.GONEAT_VERSION }}
+          install-dir: ${{ env.BINDIR }}
+      - name: Install pinned lint tools
+        run: |
+          set -euo pipefail
+          echo "$BINDIR" >> "$GITHUB_PATH"
+          echo "$GOPATH/bin" >> "$GITHUB_PATH"
+          "$BINDIR/goneat" doctor tools --scope lint --install --yes
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+          go version
+          sfetch --version
+          goneat --version
+          yamlfmt --version
+          prettier --version
+          golangci-lint --version
+      - name: Check formatting (non-mutating)
+        run: make fmt-check
+      - name: Check go module tidy
+        run: make tidy-check
+      - name: Lint
+        run: make lint
+      - name: Lint every supported GOOS
+        run: make lint-cross-os
+      - name: Meta-validate JSON Schemas
+        run: make validate-schemas
+      - name: Audit dependency licenses
+        run: make license-audit
+  # Native build, test and license-file check on each release platform.
+  native:
+    name: native (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-amd64
+          - runner: ubuntu-latest-arm64-s
+            target: linux-arm64
+          - runner: macos-15
+            target: darwin-arm64
+          - runner: windows-2022
+            target: windows-amd64
+          - runner: windows-latest-arm64-s
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Assert runner matches matrix target
+        run: |
+          set -euo pipefail
+          host="$(go env GOHOSTOS)-$(go env GOHOSTARCH)"
+          test "$host" = "${{ matrix.target }}" || { echo "::error::runner is $host, matrix target is ${{ matrix.target }}"; exit 1; }
+          echo "runner host $host matches ${{ matrix.target }}"
+      - name: Test
+        run: make test
+      - name: Build
+        run: make build
+      - name: Verify this repository's license files with the built binary
+        run: make license-check
+      - name: Standalone binary works outside the repo
+        run: make test-standalone-binary
+  # Stable aggregate required check for the five native platforms.
+  platforms:
+    name: platforms
+    if: always()
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all native platforms
+        run: test "${{ needs.native.result }}" = "success"

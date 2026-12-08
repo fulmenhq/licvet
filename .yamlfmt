@@ -1,0 +1,18 @@
+# yamlfmt configuration for licvet
+# Matches goneat's YAML formatting so `make fmt` and `yamlfmt -lint .` agree.
+
+formatter:
+  type: basic
+  indent: 2
+  line_ending: lf
+  pad_line_comments: 2
+  # eof_newline: false - goneat's finalizer handles EOF normalization (single trailing newline)
+  # retain_line_breaks_single: false - yamlfmt writes #magic___^_^___line markers when it is on
+
+# Exclude patterns
+exclude:
+  - node_modules/**
+  - vendor/**
+  - .git
+  - dist/**
+  - bin/**

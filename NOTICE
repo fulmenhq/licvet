@@ -1,0 +1,32 @@
+licvet
+
+Copyright 2026 3 Leaps, LLC
+
+This product is licensed under the MIT License. See `LICENSE`.
+
+This project is governed by, and its maintainers and contributors comply with,
+the 3 Leaps Open Source Policies at https://github.com/3leaps/oss-policies, which
+define additional governance details and contributor obligations.
+
+---
+
+Third-Party Licenses
+
+This software uses the following third-party libraries:
+
+- github.com/google/licensecheck - BSD-3-Clause
+- github.com/bmatcuk/doublestar/v4 - MIT
+
+See `go.mod` for the complete list of dependencies and their versions.
+
+---
+
+Trademark notice
+
+"licvet" and "FulmenHQ" are trademarks of 3 Leaps, LLC. While the code and
+documentation are open under the MIT License in `LICENSE`, use of these marks is
+governed by the 3 Leaps OSS trademark policy. Use of the marks in derivative
+works does not imply endorsement by 3 Leaps, LLC.
+For details see: https://github.com/3leaps/oss-policies/blob/main/TRADEMARK-POLICY.md
+
+For questions regarding trademark usage, contact legal@3leaps.net.

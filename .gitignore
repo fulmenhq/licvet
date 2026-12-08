@@ -1,0 +1,47 @@
+# Build artifacts
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+coverage.out
+coverage.html
+*.test
+
+# SBOM artifacts (generated)
+/sbom/
+
+# Go workspace and vendoring
+go.work
+go.work.sum
+/vendor/
+
+# Environment files
+/.env
+/.env.local
+*.local
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local scan state
+/.limensafe/
+
+# goneat local overrides
+/.goneat/tools.local.yaml
+
+# Temporary files
+/tmp/
+/temp/
+*.tmp
+
+# Logs
+*.log
